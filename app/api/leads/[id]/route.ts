@@ -3,7 +3,9 @@ import { z } from "zod";
 
 import {
   createServerSupabaseClient,
+  deleteLead,
   getLeadById,
+  getLeadDeleteImpact,
   getPipelineForLead,
   updateLead,
   upsertPipelineForLead,
@@ -107,6 +109,61 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const ev = outreach.get(id);
     const last = ev && ev > lead.updated_at ? ev : lead.updated_at;
     return NextResponse.json({ ok: true as const, data: mapLeadRow(lead, last) });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Server error";
+    const status = msg.includes("is not set") ? 503 : 500;
+    return NextResponse.json({ ok: false as const, error: msg }, { status });
+  }
+}
+
+/**
+ * Delete a lead. Pipeline + campaign enrollments cascade.
+ * Clients/invoices/proposals are retained (lead_id cleared) — but if any client or
+ * invoice is linked, callers must pass `?force=true` (or JSON `{ force: true }`).
+ */
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const existing = await getLeadById(id);
+    if (!existing) {
+      return NextResponse.json({ ok: false as const, error: "Not found" }, { status: 404 });
+    }
+
+    let force = new URL(req.url).searchParams.get("force") === "true";
+    if (!force) {
+      try {
+        const json: unknown = await req.json();
+        if (json && typeof json === "object" && (json as { force?: unknown }).force === true) {
+          force = true;
+        }
+      } catch {
+        /* empty body is fine */
+      }
+    }
+
+    const impact = await getLeadDeleteImpact(id);
+    if (impact.hasBillingLinks && !force) {
+      return NextResponse.json(
+        {
+          ok: false as const,
+          error:
+            "This lead is linked to a client and/or invoices. Clients and invoices will be kept, but the lead link will be removed. Pass force=true to confirm.",
+          needsForce: true as const,
+          impact,
+        },
+        { status: 409 }
+      );
+    }
+
+    await deleteLead(id);
+    return NextResponse.json({
+      ok: true as const,
+      data: {
+        id,
+        companyName: existing.company_name,
+        impact,
+      },
+    });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Server error";
     const status = msg.includes("is not set") ? 503 : 500;

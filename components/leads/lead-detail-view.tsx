@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -52,6 +54,7 @@ type Props = {
 };
 
 export function LeadDetailView({ leadId, mode, onClose, onUpdated }: Props) {
+  const router = useRouter();
   const { flags } = useFeatureFlags();
   const [lead, setLead] = useState<LeadApi | null>(null);
   const [outreach, setOutreach] = useState<OutreachRow[]>([]);
@@ -98,6 +101,53 @@ export function LeadDetailView({ leadId, mode, onClose, onUpdated }: Props) {
     if (json.ok && json.data) {
       setLead(json.data);
       onUpdated?.();
+    }
+  }
+
+  async function deleteThisLead() {
+    if (!lead) return;
+    if (!window.confirm(`Delete lead “${lead.companyName}”? Pipeline card will be removed.`)) return;
+    setBusy("delete");
+    try {
+      const attempt = async (force: boolean) => {
+        const res = await fetch(`/api/leads/${leadId}${force ? "?force=true" : ""}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force }),
+        });
+        return {
+          res,
+          json: (await res.json()) as {
+            ok: boolean;
+            error?: string;
+            needsForce?: boolean;
+            impact?: { clientCount: number; invoiceCount: number; proposalCount: number };
+          },
+        };
+      };
+      let { res, json } = await attempt(false);
+      if (res.status === 409 && json.needsForce) {
+        const impact = json.impact;
+        const ok = window.confirm(
+          `This lead is linked to ${impact?.clientCount ?? 0} client(s) and ${impact?.invoiceCount ?? 0} invoice(s)` +
+            (impact?.proposalCount ? `, plus ${impact.proposalCount} proposal(s)` : "") +
+            `.\n\nClients and invoices are kept (lead link cleared). Continue delete?`
+        );
+        if (!ok) return;
+        ({ res, json } = await attempt(true));
+      }
+      if (!res.ok || !json.ok) {
+        toast.error(json.error ?? "Could not delete lead");
+        return;
+      }
+      toast.success("Lead deleted");
+      onUpdated?.();
+      if (mode === "sheet") onClose?.();
+      else router.push("/leads");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -372,14 +422,27 @@ export function LeadDetailView({ leadId, mode, onClose, onUpdated }: Props) {
             </span>
           </div>
         </div>
-        <div className="w-full max-w-xs space-y-1">
-          <p className="text-xs uppercase text-muted-foreground">Score gauge</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${lead.leadScore}%` }}
-            />
+        <div className="w-full max-w-xs space-y-3">
+          <div className="space-y-1">
+            <p className="text-xs uppercase text-muted-foreground">Score gauge</p>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${lead.leadScore}%` }}
+              />
+            </div>
           </div>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="gap-1.5"
+            disabled={busy === "delete"}
+            onClick={() => void deleteThisLead()}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            {busy === "delete" ? "Deleting…" : "Delete lead"}
+          </Button>
         </div>
       </header>
 

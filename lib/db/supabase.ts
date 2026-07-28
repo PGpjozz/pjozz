@@ -140,6 +140,52 @@ export async function updateLead(
   );
 }
 
+export type LeadDeleteImpact = {
+  clientCount: number;
+  invoiceCount: number;
+  proposalCount: number;
+  hasBillingLinks: boolean;
+};
+
+/** Count related rows that operators should know about before deleting a lead. */
+export async function getLeadDeleteImpact(leadId: string): Promise<LeadDeleteImpact> {
+  const supabase = createServerSupabaseClient();
+  const [{ count: clientCount, error: cErr }, { count: proposalCount, error: pErr }] = await Promise.all([
+    supabase.from("clients").select("*", { count: "exact", head: true }).eq("lead_id", leadId),
+    supabase.from("proposals").select("*", { count: "exact", head: true }).eq("lead_id", leadId),
+  ]);
+  if (cErr) throw new Error(cErr.message);
+  if (pErr) throw new Error(pErr.message);
+
+  let invoiceCount = 0;
+  const { data: clients, error: clErr } = await supabase.from("clients").select("id").eq("lead_id", leadId);
+  if (clErr) throw new Error(clErr.message);
+  const clientIds = (clients ?? []).map((c) => c.id);
+  if (clientIds.length) {
+    const { count, error: iErr } = await supabase
+      .from("invoices")
+      .select("*", { count: "exact", head: true })
+      .in("client_id", clientIds);
+    if (iErr) throw new Error(iErr.message);
+    invoiceCount = count ?? 0;
+  }
+
+  const clientsN = clientCount ?? 0;
+  const proposalsN = proposalCount ?? 0;
+  return {
+    clientCount: clientsN,
+    invoiceCount,
+    proposalCount: proposalsN,
+    hasBillingLinks: clientsN > 0 || invoiceCount > 0,
+  };
+}
+
+export async function deleteLead(id: string): Promise<void> {
+  const supabase = createServerSupabaseClient();
+  const { error } = await supabase.from("leads").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 export type PipelineRowWithLead = Tables<"pipeline"> & {
   leads: Pick<
     Tables<"leads">,

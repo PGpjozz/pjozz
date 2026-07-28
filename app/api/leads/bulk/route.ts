@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { createServerSupabaseClient, updateLead } from "@/lib/db/supabase";
+import { createServerSupabaseClient, deleteLead, getLeadDeleteImpact, updateLead } from "@/lib/db/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,12 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("mailto"),
     ids: z.array(z.string().uuid()).min(1).max(100),
+  }),
+  z.object({
+    action: z.literal("delete"),
+    ids: z.array(z.string().uuid()).min(1).max(200),
+    /** Required when any selected lead has a client/invoice link. */
+    force: z.boolean().optional(),
   }),
 ]);
 
@@ -39,6 +45,31 @@ export async function POST(req: Request) {
         await updateLead(id, { status: body.status });
       }
       return NextResponse.json({ ok: true as const, data: { updated: body.ids.length } });
+    }
+
+    if (body.action === "delete") {
+      const impacts = await Promise.all(
+        body.ids.map(async (id) => ({ id, impact: await getLeadDeleteImpact(id) }))
+      );
+      const blocked = impacts.filter((x) => x.impact.hasBillingLinks);
+      if (blocked.length && !body.force) {
+        return NextResponse.json(
+          {
+            ok: false as const,
+            error: `${blocked.length} selected lead(s) are linked to clients/invoices. Confirm with force to delete.`,
+            needsForce: true as const,
+            blocked: blocked.map((b) => ({ id: b.id, ...b.impact })),
+          },
+          { status: 409 }
+        );
+      }
+      for (const id of body.ids) {
+        await deleteLead(id);
+      }
+      return NextResponse.json({
+        ok: true as const,
+        data: { deleted: body.ids.length, forced: Boolean(body.force && blocked.length) },
+      });
     }
 
     if (body.action === "mailto") {

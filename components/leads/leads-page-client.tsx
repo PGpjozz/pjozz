@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -124,7 +125,7 @@ export function LeadsPageClient() {
     });
   }
 
-  async function runBulk(action: "set_status" | "export_csv" | "mailto") {
+  async function runBulk(action: "set_status" | "export_csv" | "mailto" | "delete") {
     const ids = Array.from(selected);
     if (!ids.length) return;
     if (action === "mailto") {
@@ -154,6 +155,47 @@ export function LeadsPageClient() {
         a.click();
         URL.revokeObjectURL(a.href);
       }
+      return;
+    }
+    if (action === "delete") {
+      if (!window.confirm(`Delete ${ids.length} lead(s)? Pipeline cards for these leads will be removed.`)) {
+        return;
+      }
+      const attempt = async (force: boolean) => {
+        const res = await fetch("/api/leads/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", ids, force }),
+        });
+        return {
+          res,
+          json: (await res.json()) as {
+            ok: boolean;
+            error?: string;
+            needsForce?: boolean;
+            blocked?: Array<{ id: string; clientCount: number; invoiceCount: number; proposalCount: number }>;
+            data?: { deleted: number };
+          },
+        };
+      };
+      let { res, json } = await attempt(false);
+      if (res.status === 409 && json.needsForce) {
+        const n = json.blocked?.length ?? 0;
+        const ok = window.confirm(
+          `${n} lead(s) are linked to clients/invoices.\n\nClients and invoices will be kept (lead link cleared). Proposals stay but are unlinked. Pipeline cards are deleted.\n\nDelete anyway?`
+        );
+        if (!ok) return;
+        ({ res, json } = await attempt(true));
+      }
+      if (!res.ok || !json.ok) {
+        toast.error(json.error ?? "Could not delete leads");
+        return;
+      }
+      toast.success(`Deleted ${json.data?.deleted ?? ids.length} lead(s)`);
+      setSelected(new Set());
+      if (sheetId && ids.includes(sheetId)) setSheetId(null);
+      void loadLeads();
+      void loadStats();
       return;
     }
     const res = await fetch("/api/leads/bulk", {
@@ -361,6 +403,15 @@ export function LeadsPageClient() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => void runBulk("export_csv")}>
             Export CSV
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            className="gap-1.5"
+            onClick={() => void runBulk("delete")}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            Delete
           </Button>
           <button type="button" className="ml-auto text-xs text-muted-foreground underline" onClick={() => setSelected(new Set())}>
             Clear
