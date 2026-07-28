@@ -30,20 +30,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     paddingRight: 12,
   },
-  logoFrame: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    overflow: "hidden",
-    marginRight: 12,
-    backgroundColor: PDF.paperSoft,
-    borderWidth: 1,
-    borderColor: PDF.line,
-  },
   logo: {
-    width: 56,
-    height: 56,
-    objectFit: "contain",
+    width: 64,
+    height: 64,
+    marginRight: 12,
   },
   textCol: {
     flexDirection: "column",
@@ -121,15 +111,15 @@ type HeaderProps = {
 
 /** Shared PDF letterhead with Pjozz logo + accent bar. */
 export function PdfBrandHeader({ docLabel, docSub }: HeaderProps) {
+  const logoSrc = brandLogoDataUri();
+
   return (
-    <View style={styles.wrap} fixed={false}>
+    <View style={styles.wrap}>
       <View style={styles.accentBar} />
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <View style={styles.logoFrame}>
-            {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt prop */}
-            <Image src={brandLogoDataUri()} style={styles.logo} />
-          </View>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt prop */}
+          <Image src={logoSrc} style={styles.logo} />
           <View style={styles.textCol}>
             <Text style={styles.brand}>{BRAND_NAME}</Text>
             <Text style={styles.tagline}>{BRAND_TAGLINE}</Text>
