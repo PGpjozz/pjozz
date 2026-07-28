@@ -35,6 +35,7 @@ const COL = [
     links: [
       { href: "/privacy", label: "Privacy policy" },
       { href: "/terms", label: "Terms of service" },
+      { href: "/login", label: "Team login" },
     ],
   },
 ] as const;
@@ -107,6 +108,10 @@ export function SiteFooter() {
           <span className="mx-2 opacity-40">·</span>
           <Link href="/contact" className="hover:text-cyan-300">
             Contact
+          </Link>
+          <span className="mx-2 opacity-40">·</span>
+          <Link href="/login" className="hover:text-cyan-300">
+            Team login
           </Link>
         </p>
       </div>

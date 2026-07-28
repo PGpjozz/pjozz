@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 
 import { PjozzMark } from "@/components/site/pjozz-mark";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -51,27 +51,16 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/login"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "hidden border-violet-500/40 text-violet-200 hover:bg-violet-500/10 sm:inline-flex"
-            )}
-          >
-            Team login
-          </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="lg:hidden text-slate-300"
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="lg:hidden text-slate-300"
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </Button>
       </div>
 
       {open ? (
@@ -87,13 +76,6 @@ export function SiteHeader() {
                 {label}
               </Link>
             ))}
-            <Link
-              href="/login"
-              className="mt-2 rounded-lg border border-violet-500/40 px-3 py-3 text-center text-sm text-violet-200"
-              onClick={() => setOpen(false)}
-            >
-              Team login
-            </Link>
           </nav>
         </div>
       ) : null}
