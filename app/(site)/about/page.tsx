@@ -54,7 +54,7 @@ export default function AboutPage() {
       </Reveal>
 
       <Reveal className="mt-16 text-center">
-        <Link href="/contact" className={cn(buttonVariants({ size: "lg" }), "gap-2 bg-gradient-to-r from-cyan-500 to-violet-600 text-white")}>
+        <Link href="/contact" className={cn(buttonVariants({ size: "xl" }), "gap-2 bg-gradient-to-r from-cyan-500 to-violet-600 text-white")}>
           Work with us <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </Reveal>

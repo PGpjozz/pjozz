@@ -1,3 +1,4 @@
+import { MotionProvider } from "@/components/marketing/motion-provider";
 import { SiteAnalytics } from "@/components/site/site-analytics";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -27,7 +28,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <div className="relative flex min-h-screen flex-col">
         <SiteHeader />
         <main id="main-content" className="flex-1">
-          {children}
+          <MotionProvider>{children}</MotionProvider>
         </main>
         <SiteFooter />
       </div>
