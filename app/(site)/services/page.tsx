@@ -27,9 +27,21 @@ export default function ServicesPage() {
         </p>
       </Reveal>
 
+      <nav aria-label="Services on this page" className="mt-10 flex flex-wrap gap-2">
+        {marketingServices.map((s) => (
+          <a
+            key={s.slug}
+            href={`#${s.slug}`}
+            className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-cyan-200"
+          >
+            {s.title}
+          </a>
+        ))}
+      </nav>
+
       <div className="mt-16 space-y-24">
         {marketingServices.map((s, idx) => (
-          <Reveal key={s.slug} id={s.slug}>
+          <Reveal key={s.slug} id={s.slug} className="scroll-mt-28">
             <article className="grid gap-10 border-t border-white/10 pt-16 first:border-t-0 first:pt-0 lg:grid-cols-2 lg:gap-14">
               <div>
                 <span className="text-sm font-mono text-violet-400">0{idx + 1}</span>
@@ -101,12 +113,12 @@ export default function ServicesPage() {
           We&apos;ll respond from our CRM with a structured quote path — no ghosting, no mystery phases.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/contact" className={cn(buttonVariants({ size: "lg" }), "gap-2 bg-gradient-to-r from-cyan-500 to-violet-600 text-white")}>
+          <Link href="/contact" className={cn(buttonVariants({ size: "xl" }), "gap-2 bg-gradient-to-r from-cyan-500 to-violet-600 text-white")}>
             Get a quote <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
             href="/solutions"
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "border-white/20 text-white")}
+            className={cn(buttonVariants({ variant: "outline", size: "xl" }), "border-white/20 text-white")}
           >
             Industry solutions
           </Link>

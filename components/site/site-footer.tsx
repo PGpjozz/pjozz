@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { whatsappHref } from "@/lib/marketing/links";
@@ -71,9 +71,7 @@ export function SiteFooter() {
               {email}
             </a>
             <a href={phoneHref} className="flex items-center gap-2 hover:text-cyan-300">
-              <span aria-hidden className="inline-block h-4 w-4 text-center font-mono text-xs text-violet-400">
-                ☏
-              </span>
+              <Phone className="h-4 w-4 text-violet-400" aria-hidden />
               {phone}
             </a>
           </address>
